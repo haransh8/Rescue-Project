@@ -40,7 +40,7 @@ class SendEmergencyAlert implements ShouldQueue
             broadcast(new AlertIssued($this->alert, $agency->id));
 
             // ── 2. Email to every admin of the agency ─────────────────────
-            $admins = $agency->users()->role('agency_admin')->get();
+            $admins = $agency->users()->get()->filter(fn($user) => $user->hasRole('agency_admin'));
 
             foreach ($admins as $admin) {
                 // Email (queued)

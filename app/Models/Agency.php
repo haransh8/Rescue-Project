@@ -2,9 +2,9 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\HasMany;
-use Illuminate\Database\Eloquent\Relations\HasOne;
+use MongoDB\Laravel\Eloquent\Model;
+use MongoDB\Laravel\Relations\HasMany;
+use MongoDB\Laravel\Relations\BelongsToMany;
 
 class Agency extends Model
 {
@@ -33,7 +33,7 @@ class Agency extends Model
         return $this->hasMany(Resource::class);
     }
 
-    public function alerts(): \Illuminate\Database\Eloquent\Relations\BelongsToMany
+    public function alerts(): BelongsToMany
     {
         return $this->belongsToMany(Alert::class, 'alert_agency');
     }

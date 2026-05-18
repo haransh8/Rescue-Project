@@ -1,16 +1,8 @@
 import './bootstrap';
 import '../images/hero.png';
 
-import Alpine from 'alpinejs';
-
-window.Alpine = Alpine;
-
-Alpine.start();
-
-/**
- * Echo exposes an expressive API for subscribing to channels and listening
- * for events that are broadcast by Laravel. Echo and event broadcasting
- * allow your team to quickly build robust real-time web applications.
- */
+// NOTE: Do NOT import or start Alpine manually here.
+// Livewire v4 bundles and manages Alpine.js internally.
+// Importing it twice breaks all wire:click and Alpine directives.
 
 import './echo';

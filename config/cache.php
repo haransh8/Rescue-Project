@@ -99,6 +99,12 @@ return [
             ],
         ],
 
+        'mongodb' => [
+            'driver' => 'mongodb',
+            'connection' => 'mongodb',
+            'table' => 'cache',
+        ],
+
     ],
 
     /*

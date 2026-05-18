@@ -9,9 +9,11 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('alert_agency', function (Blueprint $table) {
-            $table->id();
             $table->foreignId('alert_id')->constrained()->cascadeOnDelete();
             $table->foreignId('agency_id')->constrained()->cascadeOnDelete();
+            $table->boolean('is_acknowledged')->default(false);
+            $table->timestamp('acknowledged_at')->nullable();
+            $table->primary(['alert_id', 'agency_id']);
             $table->timestamps();
         });
     }

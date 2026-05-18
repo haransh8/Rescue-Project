@@ -1,47 +1,51 @@
-<div class="bg-white shadow sm:rounded-lg overflow-hidden mt-6">
-    <div class="px-4 py-5 sm:px-6 flex justify-between items-center bg-gray-50 border-b border-gray-200">
-        <h3 class="text-lg leading-6 font-medium text-gray-900">
-            Agency Resources
-        </h3>
-        <button wire:click="toggleForm" class="inline-flex items-center px-4 py-2 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500">
+<div class="bg-white border border-slate-200 rounded-3xl shadow-xl overflow-hidden mt-8">
+    <div class="px-6 py-5 flex justify-between items-center bg-slate-50 border-b border-slate-200">
+        <div>
+            <h3 class="text-xl font-bold text-slate-900 tracking-tight">Resource Management</h3>
+            <p class="text-slate-500 text-xs mt-1">Real-time equipment and personnel inventory.</p>
+        </div>
+        <button wire:click="toggleForm" class="inline-flex items-center px-4 py-2 bg-red-600 hover:bg-red-700 text-white text-xs font-bold rounded-lg transition-all shadow-lg shadow-red-600/20">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="{{ $showForm ? 'M6 18L18 6M6 6l12 12' : 'M12 4v16m8-8H4' }}" />
+            </svg>
             {{ $showForm ? 'Cancel' : 'Add Resource' }}
         </button>
     </div>
 
     @if($showForm)
-        <div class="p-6 bg-gray-50 border-b border-gray-200">
-            <form wire:submit.prevent="saveResource" class="grid grid-cols-1 md:grid-cols-5 gap-4 items-end">
+        <div class="p-6 bg-slate-50 border-b border-slate-200 animate-in fade-in slide-in-from-top-4 duration-300">
+            <form wire:submit.prevent="saveResource" class="grid grid-cols-1 md:grid-cols-4 gap-6">
                 <div>
-                    <label class="block text-sm font-medium text-gray-700">Type</label>
-                    <select wire:model="type" class="mt-1 block w-full pl-3 pr-10 py-2 text-base border-gray-300 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm rounded-md">
+                    <label class="block text-xs font-bold text-slate-600 uppercase tracking-widest mb-2">Category</label>
+                    <select wire:model="type" class="block w-full bg-white border border-slate-200 text-slate-800 rounded-xl focus:border-red-600 focus:ring-red-600 text-sm">
                         <option value="vehicle">Vehicle</option>
                         <option value="personnel">Personnel</option>
                         <option value="equipment">Equipment</option>
                     </select>
-                    @error('type') <span class="text-red-500 text-xs">{{ $message }}</span> @enderror
-                </div>
-                <div class="md:col-span-2">
-                    <label class="block text-sm font-medium text-gray-700">Name</label>
-                    <input type="text" wire:model="name" class="mt-1 focus:ring-indigo-500 focus:border-indigo-500 block w-full shadow-sm sm:text-sm border-gray-300 rounded-md" placeholder="e.g. Ambulance">
-                    @error('name') <span class="text-red-500 text-xs">{{ $message }}</span> @enderror
+                    @error('type') <span class="text-red-600 text-[10px] mt-1 font-bold">{{ $message }}</span> @enderror
                 </div>
                 <div>
-                    <label class="block text-sm font-medium text-gray-700">Quantity</label>
-                    <input type="number" wire:model="quantity" min="1" class="mt-1 focus:ring-indigo-500 focus:border-indigo-500 block w-full shadow-sm sm:text-sm border-gray-300 rounded-md">
-                    @error('quantity') <span class="text-red-500 text-xs">{{ $message }}</span> @enderror
+                    <label class="block text-xs font-bold text-slate-600 uppercase tracking-widest mb-2">Resource Name</label>
+                    <input type="text" wire:model="name" class="block w-full bg-white border border-slate-200 text-slate-800 rounded-xl focus:border-red-600 focus:ring-red-600 text-sm" placeholder="e.g. Fire Engine 01">
+                    @error('name') <span class="text-red-600 text-[10px] mt-1 font-bold">{{ $message }}</span> @enderror
                 </div>
                 <div>
-                    <label class="block text-sm font-medium text-gray-700">Status</label>
-                    <select wire:model="status" class="mt-1 block w-full pl-3 pr-10 py-2 text-base border-gray-300 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm rounded-md">
-                        <option value="available">Available</option>
-                        <option value="deployed">Deployed</option>
-                        <option value="maintenance">Maintenance</option>
+                    <label class="block text-xs font-bold text-slate-600 uppercase tracking-widest mb-2">Unit Count</label>
+                    <input type="number" wire:model="quantity" min="1" class="block w-full bg-white border border-slate-200 text-slate-800 rounded-xl focus:border-red-600 focus:ring-red-600 text-sm">
+                    @error('quantity') <span class="text-red-600 text-[10px] mt-1 font-bold">{{ $message }}</span> @enderror
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 uppercase tracking-widest mb-2">Current Status</label>
+                    <select wire:model="status" class="block w-full bg-white border border-slate-200 text-slate-800 rounded-xl focus:border-red-600 focus:ring-red-600 text-sm">
+                        <option value="available">🟢 Available</option>
+                        <option value="deployed">🔴 Deployed</option>
+                        <option value="maintenance">🟠 Maintenance</option>
                     </select>
-                    @error('status') <span class="text-red-500 text-xs">{{ $message }}</span> @enderror
+                    @error('status') <span class="text-red-600 text-[10px] mt-1 font-bold">{{ $message }}</span> @enderror
                 </div>
-                <div class="md:col-span-5 flex justify-end mt-2">
-                    <button type="submit" class="inline-flex items-center px-4 py-2 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-green-600 hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-500">
-                        {{ $editMode ? 'Update Resource' : 'Save Resource' }}
+                <div class="md:col-span-4 flex justify-end">
+                    <button type="submit" class="px-6 py-3 bg-red-600 text-white font-bold rounded-xl hover:bg-red-700 transition-all shadow-md text-sm">
+                        {{ $editMode ? 'Update Inventory' : 'Add to Inventory' }}
                     </button>
                 </div>
             </form>
@@ -49,39 +53,54 @@
     @endif
 
     <div class="overflow-x-auto">
-        <table class="min-w-full divide-y divide-gray-200">
-            <thead class="bg-gray-50">
+        <table class="min-w-full divide-y divide-slate-200">
+            <thead class="bg-slate-50">
                 <tr>
-                    <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Type</th>
-                    <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Name</th>
-                    <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Qty</th>
-                    <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
-                    <th scope="col" class="relative px-6 py-3"><span class="sr-only">Actions</span></th>
+                    <th class="px-6 py-4 text-left text-[10px] font-bold text-slate-500 uppercase tracking-widest">Classification</th>
+                    <th class="px-6 py-4 text-left text-[10px] font-bold text-slate-500 uppercase tracking-widest">Asset Name</th>
+                    <th class="px-6 py-4 text-left text-[10px] font-bold text-slate-500 uppercase tracking-widest">Quantity</th>
+                    <th class="px-6 py-4 text-left text-[10px] font-bold text-slate-500 uppercase tracking-widest">Status</th>
+                    <th class="px-6 py-4 text-right text-[10px] font-bold text-slate-500 uppercase tracking-widest">Actions</th>
                 </tr>
             </thead>
-            <tbody class="bg-white divide-y divide-gray-200">
+            <tbody class="divide-y divide-slate-100">
                 @forelse($resources as $resource)
-                    <tr>
-                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500 capitalize">{{ $resource->type }}</td>
-                        <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">{{ $resource->name }}</td>
-                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{{ $resource->quantity }}</td>
+                    <tr class="hover:bg-slate-50 transition-colors">
+                        <td class="px-6 py-4 whitespace-nowrap">
+                            <span class="px-2.5 py-1 rounded-md bg-slate-100 text-slate-700 text-[10px] font-bold uppercase tracking-wider border border-slate-200">
+                                {{ $resource->type }}
+                            </span>
+                        </td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm font-semibold text-slate-800">{{ $resource->name }}</td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-slate-500 font-mono">{{ sprintf("%02d", $resource->quantity) }}</td>
                         <td class="px-6 py-4 whitespace-nowrap">
                             @if($resource->status === 'available')
-                                <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-green-100 text-green-800">Available</span>
+                                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-green-100 text-green-800 text-[10px] font-bold uppercase border border-green-200">
+                                    <span class="w-1.5 h-1.5 rounded-full bg-green-500 animate-pulse"></span>
+                                    Available
+                                </span>
                             @elseif($resource->status === 'deployed')
-                                <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-yellow-100 text-yellow-800">Deployed</span>
+                                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-red-100 text-red-800 text-[10px] font-bold uppercase border border-red-200">
+                                    <span class="w-1.5 h-1.5 rounded-full bg-red-500"></span>
+                                    Deployed
+                                </span>
                             @else
-                                <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-red-100 text-red-800">Maintenance</span>
+                                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-100 text-amber-800 text-[10px] font-bold uppercase border border-amber-200">
+                                    <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
+                                    Maintenance
+                                </span>
                             @endif
                         </td>
-                        <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
-                            <button wire:click="editResource({{ $resource->id }})" class="text-indigo-600 hover:text-indigo-900 mr-3">Edit</button>
-                            <button wire:click="deleteResource({{ $resource->id }})" class="text-red-600 hover:text-red-900">Delete</button>
+                        <td class="px-6 py-4 whitespace-nowrap text-right text-xs font-bold">
+                            <button wire:click="editResource('{{ $resource->id }}')" class="text-indigo-600 hover:text-indigo-500 mr-4 transition-colors">Edit</button>
+                            <button wire:confirm="Are you sure?" wire:click="deleteResource('{{ $resource->id }}')" class="text-red-600 hover:text-red-500 transition-colors">Remove</button>
                         </td>
                     </tr>
                 @empty
                     <tr>
-                        <td colspan="5" class="px-6 py-4 whitespace-nowrap text-sm text-gray-500 text-center">No resources added yet.</td>
+                        <td colspan="5" class="px-6 py-12 text-center">
+                            <p class="text-slate-500 text-sm italic">No tactical resources logged in inventory.</p>
+                        </td>
                     </tr>
                 @endforelse
             </tbody>

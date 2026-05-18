@@ -10,11 +10,11 @@ return new class extends Migration
     {
         Schema::create('resources', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('agency_id')->constrained()->cascadeOnDelete();
+            $table->foreignId('agency_id')->constrained()->cascadeOnDelete()->index();
             $table->enum('type', ['vehicle', 'personnel', 'equipment']);
             $table->string('name');
-            $table->integer('quantity')->default(1);
-            $table->string('status')->default('available');
+            $table->unsignedInteger('quantity')->default(1);
+            $table->enum('status', ['available', 'deployed', 'maintenance'])->default('available')->index();
             $table->timestamps();
         });
     }

@@ -13,10 +13,10 @@ class AlertIssued implements ShouldBroadcast
 {
     use Dispatchable, InteractsWithSockets, SerializesModels;
 
-    public Alert $alert;
-    public int   $agencyId;
+    public Alert  $alert;
+    public string $agencyId;
 
-    public function __construct(Alert $alert, int $agencyId)
+    public function __construct(Alert $alert, string $agencyId)
     {
         $this->alert    = $alert;
         $this->agencyId = $agencyId;
@@ -29,6 +29,7 @@ class AlertIssued implements ShouldBroadcast
     {
         return [
             new Channel("agency.{$this->agencyId}.alerts"),
+            new Channel("emergency-alerts"),
         ];
     }
 

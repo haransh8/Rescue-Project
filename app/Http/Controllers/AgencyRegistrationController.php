@@ -3,7 +3,6 @@
 namespace App\Http\Controllers;
 
 use App\Models\Agency;
-use App\Models\AgencyDocument;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -21,38 +20,34 @@ class AgencyRegistrationController extends Controller
     public function store(Request $request)
     {
         $request->validate([
-            'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'lowercase', 'email', 'max:255', 'unique:'.User::class],
             'password' => ['required', 'confirmed', Rules\Password::defaults()],
             'agency_name' => ['required', 'string', 'max:255'],
             'agency_type' => ['required', 'string', 'max:255'],
-            'registration_no' => ['required', 'string', 'max:255', 'unique:'.Agency::class],
-            'address' => ['required', 'string'],
         ]);
 
-        DB::transaction(function () use ($request) {
-            $agency = Agency::create([
-                'name' => $request->agency_name,
-                'type' => $request->agency_type,
-                'registration_no' => $request->registration_no,
-                'address' => $request->address,
-                'status' => 'pending',
-            ]);
+        $agency = Agency::create([
+            'name' => $request->agency_name,
+            'type' => $request->agency_type,
+            'registration_no' => 'REG-' . strtoupper(uniqid()),
+            'phone' => null,
+            'address' => null,
+            'status' => 'pending',
+        ]);
 
+        $user = User::create([
+            'name' => $request->agency_name . ' Admin',
+            'email' => $request->email,
+            'password' => Hash::make($request->password),
+            'agency_id' => $agency->id,
+        ]);
 
-            $user = User::create([
-                'name' => $request->name,
-                'email' => $request->email,
-                'password' => Hash::make($request->password),
-                'agency_id' => $agency->id,
-            ]);
+        // Notify Super Admin
+        $admin = User::where('email', 'mohitparmar22584@gmail.com')->first();
+        if ($admin) {
+            \Illuminate\Support\Facades\Mail::to($admin->email)->send(new \App\Mail\NewAgencyRegistrationMail($agency, $user));
+        }
 
-            // Assign role using Spatie
-            $user->assignRole('agency_admin');
-
-            Auth::login($user);
-        });
-
-        return redirect(route('dashboard', absolute: false))->with('status', 'Agency registered successfully and is pending approval.');
+        return redirect('/')->with('status', 'Your agency registration has been submitted and is pending approval. You will receive an email once it is reviewed.');
     }
 }

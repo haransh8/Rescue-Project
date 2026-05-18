@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\AgencyLocation;
+use App\Models\Agency;
 use App\Models\Alert;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Redis;
@@ -41,22 +41,24 @@ class MapController extends Controller
 
         // ── 2. DB fallback for approved agencies with a stored location ─────
         //     (covers anyone not yet seen in Redis, e.g. server restarted)
-        $dbLocations = AgencyLocation::with(['agency.resources'])
-            ->whereHas('agency', fn ($q) => $q->where('status', 'approved'))
+        $dbAgencies = Agency::with(['resources'])
+            ->where('status', 'approved')
+            ->whereNotNull('lat')
+            ->whereNotNull('lng')
             ->get();
 
-        foreach ($dbLocations as $loc) {
-            if (isset($seenIds[$loc->agency_id]) || !$loc->agency) {
+        foreach ($dbAgencies as $agency) {
+            if (isset($seenIds[$agency->id])) {
                 continue; // Redis already has a fresher entry
             }
 
             $agencies[] = [
-                'id'        => $loc->agency->id,
-                'lat'       => $loc->lat,
-                'lng'       => $loc->lng,
-                'name'      => $loc->agency->name,
-                'type'      => $loc->agency->type,
-                'resources' => $loc->agency->resources->map(fn ($r) => [
+                'id'        => $agency->id,
+                'lat'       => $agency->lat,
+                'lng'       => $agency->lng,
+                'name'      => $agency->name,
+                'type'      => $agency->type,
+                'resources' => $agency->resources->map(fn ($r) => [
                     'name'     => $r->name,
                     'quantity' => $r->quantity,
                     'status'   => $r->status,
@@ -71,6 +73,28 @@ class MapController extends Controller
             ->get(['id', 'title', 'description', 'severity', 'lat', 'lng']);
 
         return view('map.index', compact('agencies', 'activeAlerts'));
+    }
+
+    public function getAgenciesApi()
+    {
+        $agencies = [];
+
+        $dbAgencies = Agency::where('status', 'approved')
+            ->whereNotNull('lat')
+            ->whereNotNull('lng')
+            ->get();
+
+        foreach ($dbAgencies as $agency) {
+            $agencies[] = [
+                'id'        => $agency->id,
+                'lat'       => $agency->lat,
+                'lng'       => $agency->lng,
+                'name'      => $agency->name,
+                'type'      => $agency->type,
+            ];
+        }
+
+        return response()->json($agencies);
     }
 }
 

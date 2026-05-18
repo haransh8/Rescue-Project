@@ -1,10 +1,10 @@
 <x-app-layout>
     <x-slot name="header">
         <div class="flex justify-between items-center">
-            <h2 class="font-semibold text-xl text-gray-800 leading-tight">
-                {{ __('Agency Resources') }}
+            <h2 class="font-extrabold text-xl text-white tracking-tight leading-tight font-display">
+                📦 {{ __('Agency Resources') }}
             </h2>
-            <a href="{{ route('map') }}" class="text-sm text-indigo-600 hover:text-indigo-800 font-medium">
+            <a href="{{ route('map.index') }}" class="text-sm text-red-400 hover:text-red-300 font-semibold transition-colors duration-150">
                 ← Back to Live Map
             </a>
         </div>

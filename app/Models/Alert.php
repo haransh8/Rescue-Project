@@ -2,9 +2,9 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use MongoDB\Laravel\Eloquent\Model;
+use MongoDB\Laravel\Relations\BelongsTo;
+use MongoDB\Laravel\Relations\BelongsToMany;
 
 class Alert extends Model
 {
@@ -16,6 +16,7 @@ class Alert extends Model
         'lng',
         'issued_by',
         'is_active',
+        'source',
     ];
 
     protected $casts = [
@@ -33,6 +34,8 @@ class Alert extends Model
     /** Agencies that received this alert */
     public function agencies(): BelongsToMany
     {
-        return $this->belongsToMany(Agency::class, 'alert_agency');
+        return $this->belongsToMany(Agency::class, 'alert_agency')
+                    ->withPivot('acknowledged_at')
+                    ->withTimestamps();
     }
 }

@@ -11,11 +11,12 @@ return new class extends Migration
         Schema::create('agencies', function (Blueprint $table) {
             $table->id();
             $table->string('name');
-            $table->string('type');
+            $table->enum('type', ['fire', 'medical', 'police', 'rescue', 'civil_defense']);
             $table->string('registration_no')->unique();
-            $table->enum('status', ['pending', 'approved', 'rejected'])->default('pending');
+            $table->enum('status', ['pending', 'approved', 'rejected'])->default('pending')->index();
             $table->decimal('lat', 10, 8)->nullable();
             $table->decimal('lng', 11, 8)->nullable();
+            $table->string('phone')->nullable();
             $table->text('address')->nullable();
             $table->timestamps();
         });

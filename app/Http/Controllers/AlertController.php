@@ -16,15 +16,24 @@ class AlertController extends Controller
     {
         $user = auth()->user();
 
-        if ($user->hasRole('super_admin')) {
-            $alerts = Alert::with('issuer', 'agencies')
-                ->latest()
+        if ($user && $user->hasRole('super_admin')) {
+            // Admins see all active alerts
+            $alerts = Alert::where('is_active', true)
+                ->with('issuer', 'agencies')
+                ->orderBy('created_at', 'desc')
                 ->paginate(20);
-        } else {
+        } elseif ($user && $user->hasRole('agency_admin')) {
+            // Agencies see active alerts dispatched to them
             $agency = $user->agency;
             $alerts = $agency
-                ? $agency->alerts()->with('issuer')->latest()->paginate(20)
+                ? $agency->alerts()->where('is_active', true)->with('issuer')->orderBy('created_at', 'desc')->paginate(20)
                 : collect();
+        } else {
+            // Citizens / Guests see all active alerts globally
+            $alerts = Alert::where('is_active', true)
+                ->with('issuer')
+                ->orderBy('created_at', 'desc')
+                ->paginate(20);
         }
 
         return view('alerts.index', compact('alerts'));
@@ -76,13 +85,31 @@ class AlertController extends Controller
             ->with('success', "Alert \"{$alert->title}\" dispatched to {$agencies->count()} agency(ies).");
     }
 
-    /**
-     * Deactivate an alert (stops it showing as active on maps).
-     */
     public function deactivate(Alert $alert)
     {
-        $alert->update(['is_active' => false]);
+        $alert->delete();
 
-        return back()->with('success', 'Alert deactivated.');
+        return back()->with('success', 'Alert deactivated and removed.');
+    }
+
+    public function acknowledge(string $alert)
+    {
+        $agency = auth()->user()->agency;
+        $alertModel = Alert::find($alert);
+
+        if ($agency && $alertModel) {
+            $acknowledgements = $alertModel->acknowledgements ?? [];
+            $acknowledgements[$agency->id] = now()->toISOString();
+            $alertModel->acknowledgements = $acknowledgements;
+            $alertModel->save();
+
+            try {
+                event(new \App\Events\AlertAcknowledged($alertModel, $agency));
+            } catch (\Throwable $e) {
+                \Log::warning('AlertAcknowledged broadcast failed: ' . $e->getMessage());
+            }
+        }
+
+        return redirect()->route('dashboard')->with('success', 'Alert acknowledged. Resources are being dispatched.');
     }
 }

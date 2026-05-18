@@ -13,9 +13,9 @@ class NewMessageReceived implements ShouldBroadcast
 {
     use Dispatchable, InteractsWithSockets, SerializesModels;
 
-    public int    $senderAgencyId;
-    public int    $receiverAgencyId;
-    public int    $messageId;
+    public string $senderAgencyId;
+    public string $receiverAgencyId;
+    public string $messageId;
     public string $senderName;
     public string $senderAgencyName;
     public string $preview;      // first 60 chars of plaintext for notification
@@ -33,15 +33,12 @@ class NewMessageReceived implements ShouldBroadcast
     }
 
     /**
-     * Broadcast on the receiving agency's private-like channel.
-     * Using a public channel (agency.{id}.chat) — message content is
-     * NOT in the payload (only a preview + IDs), so the full encrypted
-     * body is only ever fetched via authenticated HTTP.
+     * Broadcast on the receiving agency's private channel.
      */
     public function broadcastOn(): array
     {
         return [
-            new Channel("agency.{$this->receiverAgencyId}.chat"),
+            new \Illuminate\Broadcasting\PrivateChannel("agency.{$this->receiverAgencyId}.chat"),
         ];
     }
 

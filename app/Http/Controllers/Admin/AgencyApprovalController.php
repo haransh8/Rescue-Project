@@ -11,7 +11,7 @@ class AgencyApprovalController extends Controller
 {
     public function index()
     {
-        $pendingAgencies = Agency::with('documents')->where('status', 'pending')->latest()->get();
+        $pendingAgencies = Agency::with('documents')->where('status', 'pending')->orderBy('created_at', 'desc')->get();
         return view('admin.agencies.index', compact('pendingAgencies'));
     }
 
@@ -23,14 +23,33 @@ class AgencyApprovalController extends Controller
 
         $agency->update(['status' => 'approved']);
 
-        // Find the user associated with this agency (the agency_admin who registered it)
-        // Since the User is linked via agency_id and created at registration:
+        // Find the user associated with this agency
         $user = $agency->users()->first();
 
         if ($user) {
+            // Assign the role NOW as per the flowchart
+            $user->assignRole('agency_admin');
+            
             SendAgencyWelcomeEmail::dispatch($user, $agency);
         }
 
-        return back()->with('status', 'Agency approved successfully. Welcome email dispatched.');
+        return back()->with('status', 'Agency approved successfully. Role assigned and welcome email dispatched.');
+    }
+
+    public function reject(Request $request, Agency $agency)
+    {
+        if ($agency->status !== 'pending') {
+            return back()->with('error', 'Agency is not pending approval.');
+        }
+
+        $agency->update(['status' => 'rejected']);
+
+        $user = $agency->users()->first();
+
+        if ($user) {
+            \Illuminate\Support\Facades\Mail::to($user->email)->send(new \App\Mail\AgencyRejectedMail($user, $agency));
+        }
+
+        return back()->with('status', 'Agency registration rejected. User notified.');
     }
 }

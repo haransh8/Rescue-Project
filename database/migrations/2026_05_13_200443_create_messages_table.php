@@ -11,9 +11,9 @@ return new class extends Migration
         Schema::create('messages', function (Blueprint $table) {
             $table->id();
             $table->foreignId('sender_id')->constrained('users')->cascadeOnDelete();
-            $table->foreignId('receiver_agency_id')->constrained('agencies')->cascadeOnDelete();
+            $table->foreignId('receiver_agency_id')->constrained('agencies')->cascadeOnDelete()->index();
             $table->text('body');
-            $table->boolean('is_read')->default(false);
+            $table->boolean('is_read')->default(false)->index();
             $table->timestamps();
         });
     }

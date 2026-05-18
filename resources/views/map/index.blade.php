@@ -1,245 +1,228 @@
 <x-app-layout>
-    <x-slot name="header">
-        <div class="flex justify-between items-center">
-            <h2 class="font-semibold text-xl text-gray-800 leading-tight">
-                {{ __('Live Situation Map') }}
-            </h2>
-            <div id="broadcasting-indicator" class="hidden flex items-center px-3 py-1 rounded-full bg-green-100 text-green-800 text-sm font-medium border border-green-200 shadow-sm transition-all duration-500">
-                <span class="flex h-2 w-2 relative mr-2">
-                    <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-green-400 opacity-75"></span>
-                    <span class="relative inline-flex rounded-full h-2 w-2 bg-green-500"></span>
-                </span>
-                Broadcasting Live Location
+    <div id="map" style="height: calc(100vh - 64px); width: 100%; position: relative; z-index: 10;"></div>
+
+    {{-- Premium Floating UI (Sub-header) --}}
+    <div class="map-header">
+        <h1>
+            <svg class="w-6 h-6 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+            Live Command Map
+        </h1>
+        <div class="status-badge">
+            <span class="status-pulse"></span>
+            Real-time Feed Active
+        </div>
+        
+        <div class="mt-4 grid grid-cols-2 gap-3 text-[10px] text-slate-500 font-bold uppercase tracking-wider">
+            <div class="bg-slate-50 p-2 rounded-lg text-center border border-slate-100">
+                <span class="block text-red-600 mb-1">Signal</span>
+                Encrypted
+            </div>
+            <div class="bg-slate-50 p-2 rounded-lg text-center border border-slate-100">
+                <span class="block text-blue-600 mb-1">Network</span>
+                Reverb
             </div>
         </div>
-    </x-slot>
 
-    @push('styles')
-        <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
-        <style>
-            #map { height: calc(100vh - 150px); width: 100%; z-index: 10; border-radius: 0.5rem; }
-            .alert-popup { min-width: 200px; }
-            .alert-popup h4 { font-weight: 700; margin-bottom: 4px; }
-            .severity-critical { color: #dc2626; }
-            .severity-high     { color: #ea580c; }
-            .severity-medium   { color: #ca8a04; }
-            .severity-low      { color: #2563eb; }
-        </style>
-    @endpush
+        <a href="{{ route('emergency.report') }}" 
+           class="emergency-btn">
+            🚨 REPORT EMERGENCY SOS
+        </a>
+    </div>
 
-    <div class="py-6">
-        <div class="max-w-7xl mx-auto sm:px-6 lg:px-8">
-            <div class="bg-white overflow-hidden shadow-sm sm:rounded-lg border border-gray-200">
-                <div id="map"></div>
+
+    {{-- Global Alert Banner --}}
+    <div id="global-alert-banner" class="hidden fixed top-4 left-1/2 -translate-x-1/2 z-[2000] w-full max-w-2xl px-4 animate-in fade-in slide-in-from-top-4 duration-500">
+        <div class="bg-red-600 text-white p-4 rounded-2xl shadow-2xl border border-red-500 flex items-center gap-4">
+            <div class="flex-shrink-0 w-12 h-12 bg-white/20 rounded-xl flex items-center justify-center animate-pulse">
+                <span class="text-2xl">🚨</span>
             </div>
+            <div class="flex-1">
+                <h3 id="alert-title" class="font-black text-sm uppercase tracking-tighter italic">CRITICAL EMERGENCY ALERT</h3>
+                <p id="alert-desc" class="text-xs font-medium text-red-100 line-clamp-1">Loading incident details...</p>
+            </div>
+            <button onclick="document.getElementById('global-alert-banner').classList.add('hidden')" class="bg-black/20 hover:bg-black/40 p-2 rounded-lg transition-colors">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M6 18L18 6M6 6l12 12"/></svg>
+            </button>
         </div>
     </div>
 
-    @push('scripts')
-        <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+    @push('styles')
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <style>
+        .map-header {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            z-index: 1000;
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(12px);
+            padding: 24px;
+            border-radius: 20px;
+            border: 1px solid rgba(0, 0, 0, 0.05);
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.1);
+            min-width: 280px;
+        }
+        .map-header h1 { margin: 0; font-size: 1.1rem; font-weight: 800; color: #1e293b; display: flex; align-items: center; gap: 10px; }
+        .status-badge { display: inline-flex; align-items: center; padding: 4px 10px; background: #f0fdf4; color: #16a34a; border-radius: 99px; font-size: 9px; font-weight: 800; text-transform: uppercase; margin-top: 12px; border: 1px solid #dcfce7; }
+        .status-pulse { height: 6px; width: 6px; background: #22c55e; border-radius: 50%; margin-right: 6px; animation: pulse-green 2s infinite; }
+        @keyframes pulse-green { 0% { transform: scale(0.95); opacity: 1; } 50% { transform: scale(1.5); opacity: 0.5; } 100% { transform: scale(0.95); opacity: 1; } }
         
-        <script>
-            document.addEventListener('DOMContentLoaded', function() {
-                // Initial Agencies Passed from Controller
-                const initialAgencies = @json($agencies);
-                const activeAlerts    = @json($activeAlerts ?? []);
+        .emergency-btn { 
+            display: flex; 
+            justify-content: center; 
+            margin-top: 20px; 
+            padding: 14px; 
+            background: #ef4444; 
+            color: white; 
+            font-weight: 800; 
+            font-size: 0.75rem; 
+            border-radius: 12px; 
+            transition: all 0.3s; 
+            box-shadow: 0 8px 20px rgba(239, 68, 68, 0.2);
+            text-decoration: none;
+        }
+        .emergency-btn:hover { background: #dc2626; transform: translateY(-2px); box-shadow: 0 12px 25px rgba(239, 68, 68, 0.3); }
+
+        .resource-tag { display: inline-flex; align-items: center; padding: 2px 6px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 4px; font-size: 9px; color: #64748b; font-weight: 600; margin-right: 4px; margin-bottom: 4px; }
+        
+        .alert-marker-pulse { border-radius: 50%; background: rgba(239, 68, 68, 0.6); box-shadow: 0 0 0 rgba(239, 68, 68, 0.4); animation: alert-pulse 1.5s infinite; }
+        @keyframes alert-pulse { 0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.6); } 70% { box-shadow: 0 0 0 15px rgba(239, 68, 68, 0); } 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); } }
+        
+        .leaflet-popup-content-wrapper { border-radius: 16px; padding: 5px; }
+        .leaflet-popup-tip { box-shadow: none; }
+    </style>
+    @endpush
+
+    @push('scripts')
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const initialAgencies = @json($agencies);
+            const activeAlerts    = @json($activeAlerts ?? []);
+            
+            const map = L.map('map', { zoomControl: false, attributionControl: false }).setView([22.9734, 78.6569], 5);
+            L.control.zoom({ position: 'bottomright' }).addTo(map);
+            
+            // Premium Light Map Tiles
+            L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png').addTo(map);
+
+            const markers = {};
+            const lastUpdated = {};
+
+            const updateAgencyMarker = (agency) => {
+                if (!agency.lat || !agency.lng) return;
                 
-                // Initialize Map
-                const map = L.map('map').setView([20.5937, 78.9629], 5);
-                L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-                    maxZoom: 19,
-                    attribution: '&copy; OpenStreetMap contributors'
-                }).addTo(map);
+                lastUpdated[agency.id] = Date.now();
+                const latLng = [agency.lat, agency.lng];
+                
+                // Build resource list HTML
+                let resourcesHtml = '';
+                if (agency.resources && agency.resources.length > 0) {
+                    resourcesHtml = '<div style="margin-top:8px;">' + 
+                        agency.resources.slice(0, 4).map(r => `<span class="resource-tag">${r.name}: ${r.quantity}</span>`).join('') +
+                        (agency.resources.length > 4 ? '<span class="resource-tag">...</span>' : '') +
+                        '</div>';
+                }
 
-                // Marker Storage for dynamic updates
-                const markers = {};
+                const popupContent = `
+                    <div style="min-width:180px;">
+                        <p style="margin:0; font-size:9px; font-weight:800; color:#94a3b8; text-transform:uppercase; letter-spacing:0.05em;">Approved Agency</p>
+                        <h4 style="margin:2px 0; font-weight:800; color:#1e293b; font-size:14px;">${agency.name}</h4>
+                        <div style="display:inline-block; padding:2px 8px; background:#e0f2fe; border-radius:4px; font-size:10px; color:#0369a1; font-weight:800; text-transform:uppercase;">${agency.type}</div>
+                        ${resourcesHtml}
+                    </div>
+                `;
 
-                // Custom Icons
-                const getIconColor = (type) => {
-                    switch(type) {
-                        case 'fire': return 'red';
-                        case 'police': return 'blue';
-                        case 'medical': return 'green';
-                        case 'ngo': return 'orange';
-                        default: return 'gray';
-                    }
-                };
-
-                const createCustomIcon = (color) => {
-                    return new L.Icon({
+                if (markers[agency.id]) {
+                    markers[agency.id].setLatLng(latLng).setPopupContent(popupContent);
+                } else {
+                    const color = getIconColor(agency.type);
+                    const icon = new L.Icon({
                         iconUrl: `https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-2x-${color}.png`,
                         shadowUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/0.7.7/images/marker-shadow.png',
-                        iconSize: [25, 41],
-                        iconAnchor: [12, 41],
-                        popupAnchor: [1, -34],
-                        shadowSize: [41, 41]
+                        iconSize: [25, 41], iconAnchor: [12, 41], popupAnchor: [1, -34], shadowSize: [41, 41]
                     });
-                };
-
-                // Generate Popup Content
-                const createPopupContent = (agency) => {
-                    let resourcesHtml = '<p class="text-xs text-gray-500 italic mt-1">No resources listed.</p>';
-                    // If resources exist, list them (Assuming resources will be passed or fetched)
-                    if (agency.resources && agency.resources.length > 0) {
-                        resourcesHtml = '<ul class="mt-1 list-disc pl-4 text-xs text-gray-700">';
-                        agency.resources.forEach(r => {
-                            resourcesHtml += `<li>${r.quantity}x ${r.name} (${r.status})</li>`;
-                        });
-                        resourcesHtml += '</ul>';
-                    }
-
-                    return `
-                        <div class="p-1 min-w-[200px]">
-                            <h4 class="font-bold text-gray-900 border-b pb-1 mb-1">${agency.name}</h4>
-                            <span class="inline-flex items-center rounded bg-gray-100 px-2 py-0.5 text-xs font-medium text-gray-800 uppercase tracking-wider mb-2">
-                                ${agency.type}
-                            </span>
-                            <div class="mb-3">
-                                <strong class="text-xs text-gray-900 block">Available Resources:</strong>
-                                ${resourcesHtml}
-                            </div>
-                            <a href="/chat?with=${agency.id}"
-                               class="w-full block text-center bg-indigo-600 text-white text-xs font-bold py-1.5 px-3 rounded hover:bg-indigo-700 transition">
-                                💬 Send Message
-                            </a>
-                        </div>
-                    `;
-                };
-
-                // Add or Update Marker
-                const updateMarker = (agency) => {
-                    if (!agency.lat || !agency.lng) return;
-
-                    const latLng = [agency.lat, agency.lng];
-
-                    if (markers[agency.id]) {
-                        // Move existing marker
-                        markers[agency.id].setLatLng(latLng);
-                        markers[agency.id].setPopupContent(createPopupContent(agency));
-                    } else {
-                        // Create new marker
-                        const marker = L.marker(latLng, { icon: createCustomIcon(getIconColor(agency.type)) })
-                            .addTo(map)
-                            .bindPopup(createPopupContent(agency));
-                        markers[agency.id] = marker;
-                    }
-                };
-
-                // Render initial agencies
-                const agenciesData = {};
-                initialAgencies.forEach(agency => {
-                    agenciesData[agency.id] = agency;
-                    updateMarker(agency);
-                });
-
-                // ── Alert Pins ───────────────────────────────────────────
-                const alertPulseIcon = L.divIcon({
-                    className: '',
-                    html: `<div style="
-                        width:20px;height:20px;
-                        background:rgba(220,38,38,.9);
-                        border-radius:50%;
-                        border:3px solid #fff;
-                        box-shadow:0 0 0 4px rgba(220,38,38,.35);
-                        animation:pulse 1.5s infinite;
-                    "></div>
-                    <style>@keyframes pulse{0%,100%{box-shadow:0 0 0 4px rgba(220,38,38,.35)}50%{box-shadow:0 0 0 10px rgba(220,38,38,.1)}}</style>`,
-                    iconSize: [20, 20],
-                    iconAnchor: [10, 10],
-                });
-
-                const severityColor = { critical: '#dc2626', high: '#ea580c', medium: '#ca8a04', low: '#2563eb' };
-
-                const renderAlertPin = (alert) => {
-                    if (!alert.lat || !alert.lng) return;
-                    L.marker([alert.lat, alert.lng], { icon: alertPulseIcon })
-                        .addTo(map)
-                        .bindPopup(`
-                            <div class="alert-popup">
-                                <h4 style="color:${severityColor[alert.severity]||'#dc2626'}">
-                                    🚨 ${alert.title}
-                                </h4>
-                                <span style="font-size:11px;font-weight:700;text-transform:uppercase;
-                                    color:${severityColor[alert.severity]||'#dc2626'}">
-                                    ${alert.severity}
-                                </span>
-                                <p style="font-size:12px;margin-top:4px;color:#374151">${alert.description}</p>
-                            </div>
-                        `);
-                };
-
-                activeAlerts.forEach(renderAlertPin);
-
-                // -----------------------------------------
-                // Laravel Echo WebSockets (Listen for updates)
-                // -----------------------------------------
-                if (typeof window.Echo !== 'undefined') {
-                    window.Echo.channel('agency-locations')
-                        .listen('AgencyLocationUpdated', (e) => {
-                            const currentAgency = agenciesData[e.agency_id] || {};
-                            const updatedAgency = {
-                                ...currentAgency,
-                                id: e.agency_id,
-                                lat: e.lat,
-                                lng: e.lng,
-                                name: e.name,
-                                type: e.type,
-                                resources: e.resources || currentAgency.resources
-                            };
-                            agenciesData[e.agency_id] = updatedAgency;
-                            updateMarker(updatedAgency);
-                        });
-
-                    window.Echo.channel('agency-resources')
-                        .listen('ResourceStatusChanged', (e) => {
-                            if (agenciesData[e.agency_id]) {
-                                agenciesData[e.agency_id].resources = e.resources;
-                                updateMarker(agenciesData[e.agency_id]);
-                            }
-                        });
-
-                    @auth
-                    @if(Auth::user()->agency_id)
-                    // Listen for new alert pins on this agency's channel
-                    window.Echo.channel('agency.{{ Auth::user()->agency_id }}.alerts')
-                        .listen('AlertIssued', (e) => renderAlertPin(e));
-                    @endif
-                    @endauth
-
-                } else {
-                    console.error("Laravel Echo is not defined. Ensure Vite successfully built the assets and reverb is running.");
+                    markers[agency.id] = L.marker(latLng, { icon }).addTo(map).bindPopup(popupContent);
                 }
+            };
 
-                // -----------------------------------------
-                // Geolocation Tracking (Broadcast own location)
-                // -----------------------------------------
-                let geoWatcher = null;
-                const indicator = document.getElementById('broadcasting-indicator');
+            const getIconColor = (type) => {
+                const t = (type || '').toLowerCase();
+                if (t.includes('fire')) return 'orange';
+                if (t.includes('police')) return 'blue';
+                if (t.includes('medical') || t.includes('ambulance')) return 'green';
+                if (t.includes('ngo') || t.includes('rescue')) return 'violet';
+                return 'red';
+            };
 
-                if ("geolocation" in navigator) {
-                    // Send an initial ping, then watch
-                    geoWatcher = navigator.geolocation.watchPosition(
-                        (position) => {
-                            indicator.classList.remove('hidden'); // Show "Broadcasting" badge
+            const renderAlertPin = (alert) => {
+                if (!alert.lat || !alert.lng) return;
+                const pulseIcon = L.divIcon({ className: 'alert-marker-pulse', iconSize: [12, 12], iconAnchor: [6, 6] });
+                L.marker([alert.lat, alert.lng], { icon: pulseIcon }).addTo(map).bindPopup(`
+                    <div style="padding:4px;">
+                        <p style="margin:0; font-weight:800; color:#ef4444; font-size:10px; text-transform:uppercase;">🚨 SOS ALERT</p>
+                        <h4 style="margin:4px 0; font-weight:800; color:#1e293b;">${alert.title}</h4>
+                        <p style="margin:0; color:#64748b; font-size:11px; line-height:1.4;">${alert.description}</p>
+                    </div>
+                `);
+            };
 
-                            // POST to our backend to update and broadcast
-                            axios.post('{{ route("location.ping") }}', {
-                                lat: position.coords.latitude,
-                                lng: position.coords.longitude
-                            }).catch(err => console.error('Error broadcasting location:', err));
-                        },
-                        (error) => {
-                            console.warn("Geolocation tracking failed or was denied:", error);
-                            indicator.classList.add('hidden');
-                        },
-                        {
-                            enableHighAccuracy: true,
-                            maximumAge: 30000,
-                            timeout: 27000
+            // Initial load
+            initialAgencies.forEach(updateAgencyMarker);
+            activeAlerts.forEach(renderAlertPin);
+
+            // Real-time updates via Reverb
+            if (typeof window.Echo !== 'undefined') {
+                window.Echo.channel('agency-resources').listen('.ResourceStatusChanged', (e) => {
+                    // Update our data store and marker popup if the agency is on the map
+                    if (markers[e.agency_id]) {
+                        // We need the lat/lng from the existing marker to refresh it
+                        const existingMarker = markers[e.agency_id];
+                        const latLng = existingMarker.getLatLng();
+                        
+                        updateAgencyMarker({ 
+                            id: e.agency_id, 
+                            lat: latLng.lat, 
+                            lng: latLng.lng, 
+                            name: e.name || markers[e.agency_id].options.title || "Agency", // Attempt to preserve name
+                            type: e.type || "Rescue", 
+                            resources: e.resources 
+                        });
+                    }
+                });
+
+                window.Echo.channel('emergency-alerts').listen('.AlertIssued', (e) => {
+                    const banner = document.getElementById('global-alert-banner');
+                    const title  = document.getElementById('alert-title');
+                    const desc   = document.getElementById('alert-desc');
+
+                    if (banner && e.severity === 'high' || e.severity === 'critical') {
+                        title.innerText = `🚨 ${e.title}`;
+                        desc.innerText  = e.description;
+                        banner.classList.remove('hidden');
+                        
+                        // Also render a fresh pin if location is provided
+                        if (e.lat && e.lng) renderAlertPin(e);
+                    }
+                });
+            }
+
+            // Stale marker cleanup (10 min TTL)
+            setInterval(() => {
+                const now = Date.now();
+                Object.keys(lastUpdated).forEach(id => {
+                    if (now - lastUpdated[id] > 600000) { // 10 minutes
+                        if (markers[id]) {
+                            map.removeLayer(markers[id]);
+                            delete markers[id];
+                            delete lastUpdated[id];
                         }
-                    );
-                }
-            });
-        </script>
+                    }
+                });
+            }, 30000); // Check every 30 seconds
+
+
+        });
+    </script>
     @endpush
 </x-app-layout>

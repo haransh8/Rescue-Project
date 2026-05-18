@@ -5,19 +5,20 @@ namespace App\Livewire;
 use App\Events\NewMessageReceived;
 use App\Models\Agency;
 use App\Models\Message;
+use App\Models\User;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Component;
 
 class AgencyChat extends Component
 {
     // ── State ────────────────────────────────────────────────────────────
-    public ?int    $activeConversationAgencyId = null;
+    public ?string $activeConversationAgencyId = null;
     public string  $newMessage = '';
     public array   $messages   = [];
     public array   $sidebar    = [];  // [{agency, unread, last_message, last_at}]
 
     // ── Mount ────────────────────────────────────────────────────────────
-    public function mount(?int $withAgency = null): void
+    public function mount(?string $withAgency = null): void
     {
         $this->loadSidebar();
 
@@ -31,51 +32,69 @@ class AgencyChat extends Component
     // ── Load sidebar conversation list ───────────────────────────────────
     public function loadSidebar(): void
     {
+        if (Auth::user()->hasRole('super_admin')) {
+            $agencies = Agency::where('status', 'approved')->get();
+            $sidebar = [];
+            foreach ($agencies as $agency) {
+                // Get the last message involving this agency (sent or received)
+                $lastMsg = Message::where('receiver_agency_id', $agency->id)
+                    ->orWhereHas('sender', fn ($u) => $u->where('agency_id', $agency->id))
+                    ->orderBy('created_at', 'desc')
+                    ->first();
+
+                $sidebar[] = [
+                    'agency_id'    => $agency->id,
+                    'agency_name'  => $agency->name,
+                    'agency_type'  => $agency->type,
+                    'unread'       => 0,
+                    'last_preview' => $lastMsg ? mb_substr($lastMsg->body, 0, 55) : '',
+                    'last_at'      => $lastMsg?->created_at?->diffForHumans() ?? '',
+                    'last_at_raw'  => $lastMsg?->created_at?->timestamp ?? 0,
+                ];
+            }
+            usort($sidebar, fn($a, $b) => $b['last_at_raw'] <=> $a['last_at_raw']);
+            $this->sidebar = $sidebar;
+            return;
+        }
+
         $myAgencyId = Auth::user()->agency_id;
         if (! $myAgencyId) {
             $this->sidebar = [];
             return;
         }
 
-        // All agencies that have sent us a message OR that we've sent to
-        $partnerIds = Message::query()
-            ->where(function ($q) use ($myAgencyId) {
-                // Messages WE sent (our users as sender, their agency as receiver)
-                $q->whereHas('sender', fn ($u) => $u->where('agency_id', $myAgencyId));
-            })
-            ->orWhere('receiver_agency_id', $myAgencyId)
-            ->selectRaw('
-                CASE
-                    WHEN receiver_agency_id = ? THEN
-                        (SELECT agency_id FROM users WHERE id = sender_id LIMIT 1)
-                    ELSE receiver_agency_id
-                END as partner_id,
-                MAX(created_at) as last_at
-            ', [$myAgencyId])
-            ->groupBy('partner_id')
-            ->orderByDesc('last_at')
-            ->get();
+        // Fetch unique receiver agencies we sent to
+        $sentTo = Message::whereHas('sender', fn($u) => $u->where('agency_id', $myAgencyId))
+            ->pluck('receiver_agency_id')
+            ->unique()
+            ->toArray();
 
+        // Fetch unique sender IDs who sent to us
+        $sentFromIds = Message::where('receiver_agency_id', $myAgencyId)
+            ->pluck('sender_id')
+            ->unique()
+            ->toArray();
+
+        // Map sender IDs to their agency IDs
+        $sentFrom = User::whereIn('id', $sentFromIds)
+            ->pluck('agency_id')
+            ->unique()
+            ->toArray();
+
+        $allPartnerIds = array_unique(array_merge($sentTo, $sentFrom));
+        
         $sidebar = [];
-        $seen    = [];
-
-        foreach ($partnerIds as $row) {
-            $partnerId = (int) $row->partner_id;
-            if (! $partnerId || $partnerId === $myAgencyId || isset($seen[$partnerId])) {
-                continue;
-            }
-            $seen[$partnerId] = true;
-
+        foreach ($allPartnerIds as $partnerId) {
+            if (!$partnerId || $partnerId === $myAgencyId) continue;
+            
             $agency = Agency::find($partnerId);
-            if (! $agency) continue;
+            if (!$agency) continue;
 
-            // Unread count — messages sent TO us (receiver = my agency) by this partner that aren't read
             $unread = Message::where('receiver_agency_id', $myAgencyId)
                 ->whereHas('sender', fn ($u) => $u->where('agency_id', $partnerId))
                 ->where('is_read', false)
                 ->count();
 
-            // Last message preview
             $lastMsg = Message::where(function ($q) use ($myAgencyId, $partnerId) {
                     $q->where('receiver_agency_id', $myAgencyId)
                       ->whereHas('sender', fn ($u) => $u->where('agency_id', $partnerId));
@@ -84,7 +103,7 @@ class AgencyChat extends Component
                     $q->where('receiver_agency_id', $partnerId)
                       ->whereHas('sender', fn ($u) => $u->where('agency_id', $myAgencyId));
                 })
-                ->latest()
+                ->orderBy('created_at', 'desc')
                 ->first();
 
             $sidebar[] = [
@@ -94,14 +113,18 @@ class AgencyChat extends Component
                 'unread'       => $unread,
                 'last_preview' => $lastMsg ? mb_substr($lastMsg->body, 0, 55) : '',
                 'last_at'      => $lastMsg?->created_at?->diffForHumans() ?? '',
+                'last_at_raw'  => $lastMsg?->created_at?->timestamp ?? 0,
             ];
         }
+
+        // Sort by last message time
+        usort($sidebar, fn($a, $b) => $b['last_at_raw'] <=> $a['last_at_raw']);
 
         $this->sidebar = $sidebar;
     }
 
     // ── Open a conversation thread ────────────────────────────────────────
-    public function openConversation(int $agencyId): void
+    public function openConversation(string $agencyId): void
     {
         $this->activeConversationAgencyId = $agencyId;
         $this->loadMessages();
@@ -113,6 +136,27 @@ class AgencyChat extends Component
     {
         if (! $this->activeConversationAgencyId) {
             $this->messages = [];
+            return;
+        }
+
+        if (Auth::user()->hasRole('super_admin')) {
+            $partnerAgency = $this->activeConversationAgencyId;
+
+            $rows = Message::with('sender.agency')
+                ->where('receiver_agency_id', $partnerAgency)
+                ->orWhereHas('sender', fn ($u) => $u->where('agency_id', $partnerAgency))
+                ->orderBy('created_at')
+                ->get();
+
+            $this->messages = $rows->map(fn (Message $m) => [
+                'id'           => $m->id,
+                'body'         => $m->body,   // accessor decrypts automatically
+                'sender_name'  => $m->sender->name . " (" . ($m->sender->agency?->name ?? 'System') . ")",
+                'sender_agency'=> $m->sender->agency_id,
+                'mine'         => false,
+                'sent_at'      => $m->created_at->format('H:i'),
+                'sent_date'    => $m->created_at->format('d M'),
+            ])->toArray();
             return;
         }
 
@@ -145,8 +189,10 @@ class AgencyChat extends Component
     }
 
     // ── Mark messages from this partner as read ───────────────────────────
-    public function markRead(int $partnerAgencyId): void
+    public function markRead(string $partnerAgencyId): void
     {
+        if (Auth::user()->hasRole('super_admin')) return;
+
         $myAgencyId = Auth::user()->agency_id;
 
         Message::where('receiver_agency_id', $myAgencyId)
@@ -161,6 +207,8 @@ class AgencyChat extends Component
     // ── Send a message ────────────────────────────────────────────────────
     public function send(): void
     {
+        if (Auth::user()->hasRole('super_admin')) return;
+
         $this->validate([
             'newMessage' => 'required|string|max:2000',
         ]);
@@ -185,7 +233,7 @@ class AgencyChat extends Component
 
     // ── Real-time: called from the browser when a WS message arrives ──────
     // (Livewire 3+ supports $wire.call via Alpine listeners)
-    public function refreshOnIncoming(int $fromAgencyId): void
+    public function refreshOnIncoming(string $fromAgencyId): void
     {
         if ($this->activeConversationAgencyId === $fromAgencyId) {
             $this->loadMessages();
@@ -196,7 +244,7 @@ class AgencyChat extends Component
     }
 
     // ── Start a brand-new conversation (called from map popup "Send Message") 
-    public function startConversation(int $agencyId): void
+    public function startConversation(string $agencyId): void
     {
         $this->openConversation($agencyId);
     }

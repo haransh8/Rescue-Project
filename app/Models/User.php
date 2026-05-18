@@ -7,10 +7,10 @@ use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
-use Illuminate\Foundation\Auth\User as Authenticatable;
+use MongoDB\Laravel\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Spatie\Permission\Traits\HasRoles;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use MongoDB\Laravel\Relations\BelongsTo;
 
 #[Fillable(['name', 'email', 'password', 'agency_id', 'phone'])]
 #[Hidden(['password', 'remember_token'])]
@@ -37,7 +37,7 @@ class User extends Authenticatable
         return $this->belongsTo(Agency::class);
     }
 
-    public function sentMessages(): \Illuminate\Database\Eloquent\Relations\HasMany
+    public function sentMessages(): \MongoDB\Laravel\Relations\HasMany
     {
         return $this->hasMany(Message::class, 'sender_id');
     }

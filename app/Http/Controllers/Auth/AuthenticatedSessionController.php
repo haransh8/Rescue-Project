@@ -28,6 +28,21 @@ class AuthenticatedSessionController extends Controller
 
         $request->session()->regenerate();
 
+        $user = auth()->user();
+
+        if ($user->hasRole('super_admin')) {
+            return redirect()->intended(route('admin.reports.index'));
+        }
+
+        if ($user->hasRole('agency_admin')) {
+            return redirect()->intended(route('dashboard'));
+        }
+
+
+        if ($user->hasRole('viewer')) {
+            return redirect()->intended(route('alerts.index'));
+        }
+
         return redirect()->intended(route('dashboard', absolute: false));
     }
 

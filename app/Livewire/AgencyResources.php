@@ -102,7 +102,9 @@ class AgencyResources extends Component
                 'name'     => $r->name,
                 'quantity' => $r->quantity,
                 'status'   => $r->status,
-            ])->values()->toArray()
+            ])->values()->toArray(),
+            $agency->name,
+            $agency->type
         ));
     }
 
@@ -121,7 +123,9 @@ class AgencyResources extends Component
                     'name'     => $r->name,
                     'quantity' => $r->quantity,
                     'status'   => $r->status,
-                ])->values()->toArray()
+                ])->values()->toArray(),
+                $agency->name,
+                $agency->type
             ));
         }
     }

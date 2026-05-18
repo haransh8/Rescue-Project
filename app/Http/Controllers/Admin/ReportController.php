@@ -7,7 +7,6 @@ use App\Models\Agency;
 use App\Models\Alert;
 use App\Models\Message;
 use App\Models\Resource;
-use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -17,9 +16,9 @@ class ReportController extends Controller
     private function buildReportData(): array
     {
         // ── 1. Agency status breakdown ───────────────────────────────────
-        $agencyStats = Agency::selectRaw('status, COUNT(*) as total')
+        $agencyStats = Agency::get()
             ->groupBy('status')
-            ->pluck('total', 'status')
+            ->map(fn($group) => $group->count())
             ->toArray();
 
         $totalAgencies  = array_sum($agencyStats);
@@ -28,41 +27,49 @@ class ReportController extends Controller
         $rejectedCount  = $agencyStats['rejected']  ?? 0;
 
         // ── 2. Agencies by type (for chart) ──────────────────────────────
-        $agenciesByType = Agency::selectRaw('type, COUNT(*) as total')
+        $agenciesByType = Agency::get()
             ->groupBy('type')
-            ->pluck('total', 'type')
+            ->map(fn($group) => $group->count())
             ->toArray();
 
         // ── 3. Resource utilization per agency type ───────────────────────
-        $resourceUtilization = Resource::join('agencies', 'resources.agency_id', '=', 'agencies.id')
-            ->selectRaw('agencies.type, resources.status, COUNT(*) as total')
-            ->groupBy('agencies.type', 'resources.status')
-            ->get()
-            ->groupBy('type')
-            ->map(fn ($rows) => $rows->pluck('total', 'status')->toArray())
+        // MongoDB doesn't support joins, so we use relationships and manual grouping
+        $resourceUtilization = Resource::with('agency')->get()
+            ->groupBy(fn($r) => $r->agency->type ?? 'unknown')
+            ->map(function ($resources) {
+                return $resources->groupBy('status')
+                    ->map(fn($group) => $group->count())
+                    ->toArray();
+            })
             ->toArray();
 
         // ── 4. Alert history + severity breakdown ─────────────────────────
-        $alertsBySeverity = Alert::selectRaw('severity, COUNT(*) as total, SUM(is_active) as active')
+        $alertsBySeverity = Alert::get()
             ->groupBy('severity')
-            ->get();
+            ->map(function ($group, $severity) {
+                return (object) [
+                    'severity' => $severity,
+                    'total' => $group->count(),
+                    'active' => $group->where('is_active', true)->count(),
+                ];
+            })
+            ->values();
 
         $recentAlerts = Alert::with('issuer')
-            ->latest()
+            ->orderBy('created_at', 'desc')
             ->limit(10)
             ->get();
 
         // ── 5. Alerts per day (last 30 days) — for timeline chart ─────────
-        $alertsTimeline = Alert::selectRaw('DATE(created_at) as date, COUNT(*) as total')
-            ->where('created_at', '>=', now()->subDays(30))
-            ->groupBy('date')
-            ->orderBy('date')
-            ->pluck('total', 'date')
+        $alertsTimeline = Alert::where('created_at', '>=', now()->subDays(30))
+            ->get()
+            ->groupBy(fn($a) => $a->created_at->format('Y-m-d'))
+            ->map(fn($group) => $group->count())
+            ->sortKeys()
             ->toArray();
 
         // ── 6. All approved agencies for table ────────────────────────────
-        $agencies = Agency::withCount(['resources', 'receivedMessages'])
-            ->with(['resources'])
+        $agencies = Agency::with(['resources', 'receivedMessages'])
             ->where('status', 'approved')
             ->orderBy('name')
             ->get()
@@ -80,6 +87,7 @@ class ReportController extends Controller
                     'deployed'    => $deployed,
                     'maintenance' => $maintenance,
                     'utilization' => $total > 0 ? round(($deployed / $total) * 100) : 0,
+                    'received_messages_count' => $a->receivedMessages->count(),
                 ];
             });
 
@@ -136,18 +144,4 @@ class ReportController extends Controller
         };
 
         return response()->stream($callback, 200, $headers);
-    }
-
-    // ── PDF export ───────────────────────────────────────────────────────
-    public function exportPdf()
-    {
-        $data = $this->buildReportData();
-        $data['generatedAt'] = now()->format('d M Y, H:i T');
-
-        $pdf = Pdf::loadView('admin.reports.pdf', $data)
-            ->setPaper('a4', 'landscape')
-            ->setOption(['defaultFont' => 'sans-serif', 'isRemoteEnabled' => false]);
-
-        return $pdf->download('rescue-platform-report-' . now()->format('Y-m-d') . '.pdf');
-    }
-}
+    }}

@@ -12,7 +12,18 @@ export default {
     theme: {
         extend: {
             fontFamily: {
-                sans: ['Figtree', ...defaultTheme.fontFamily.sans],
+                sans: ['DM Sans', 'Inter', ...defaultTheme.fontFamily.sans],
+                display: ['Rajdhani', 'DM Sans', ...defaultTheme.fontFamily.sans],
+            },
+            colors: {
+                'rescue-red': '#C0392B',
+                'dark-slate': '#2C3E50',
+                'amber-accent': '#E67E22',
+                'cool-bg': '#F4F6F8',
+                'surface': '#FFFFFF',
+                'border-cool': '#DDE3EA',
+                'text-dark': '#1C2833',
+                'text-muted': '#6B7C93',
             },
         },
     },
