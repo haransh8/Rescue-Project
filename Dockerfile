@@ -49,6 +49,9 @@ RUN composer install --no-dev --optimize-autoloader --no-scripts
 COPY docker/nginx.conf /etc/nginx/nginx.conf
 COPY docker/supervisord.conf /etc/supervisord.conf
 
+# Configure PHP-FPM to not clear environment variables so Render env vars are accessible at runtime
+RUN echo "clear_env = no" >> /usr/local/etc/php-fpm.d/www.conf
+
 # Set permissions
 RUN usermod -aG www-data nginx || true
 RUN chown -R www-data:www-data storage bootstrap/cache
