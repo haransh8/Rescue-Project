@@ -19,6 +19,7 @@ RUN apt-get update && apt-get install -y \
     libzip-dev \
     libonig-dev \
     libssl-dev \
+    libzstd-dev \
     zip \
     unzip \
     git \
