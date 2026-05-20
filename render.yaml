@@ -19,18 +19,11 @@ services:
         sync: false
         description: "Your external MongoDB connection string (e.g. MongoDB Atlas URI)"
       - key: SESSION_DRIVER
-        value: redis
+        value: file
       - key: CACHE_STORE
-        value: redis
+        value: file
       - key: QUEUE_CONNECTION
-        value: redis
-      - key: REDIS_URL
-        fromService:
-          type: redis
-          name: rescue-redis
-          property: connectionString
-      - key: REDIS_CLIENT
-        value: predis
+        value: database
       - key: APP_KEY
         sync: false
         description: "Run 'php artisan key:generate' locally and paste the base64 key here"
@@ -40,8 +33,3 @@ services:
       - key: REVERB_HOST
         value: "0.0.0.0"
 
-  # Redis
-  - type: redis
-    name: rescue-redis
-    plan: free
-    ipAllowList: []
