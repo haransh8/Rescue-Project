@@ -61,24 +61,8 @@
                                         <span class="font-mono text-slate-800 font-semibold">{{ $agency->phone }}</span>
                                     </p>
                                     @endif
-                                </div>
-
-                                @if($agency->documents && $agency->documents->isNotEmpty())
-                                    <div class="mt-6 pt-6 border-t border-slate-100">
-                                        <h4 class="text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">Documents:</h4>
-                                        <ul class="space-y-2">
-                                            @foreach($agency->documents as $doc)
-                                                <li>
-                                                    <a href="{{ Storage::url($doc->file_path) }}" target="_blank" class="text-red-600 hover:text-red-500 text-xs font-semibold flex items-center gap-1.5">
-                                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.172 7l-6.586 6.586a2 2 0 102.828 2.828l6.414-6.586a4 4 0 00-5.656-5.656l-6.415 6.585a6 6 0 108.486 8.486L20.5 13"></path></svg>
-                                                        View Proof of Registration
-                                                    </a>
-                                                </li>
-                                            @endforeach
-                                        </ul>
-                                    </div>
-                                @endif
                             </div>
+
                             
                             <div class="bg-slate-50 px-6 py-4 border-t border-slate-100 flex gap-2">
                                 <form method="POST" action="{{ route('admin.agencies.approve', $agency) }}" class="flex-1">

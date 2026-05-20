@@ -35,7 +35,7 @@ class AgencyResources extends Component
     {
         $agency = Auth::user()->agency;
         if ($agency) {
-            $this->resources = $agency->resources()->get();
+            $this->resources = $agency->resources;
         } else {
             $this->resources = collect();
         }
@@ -51,11 +51,11 @@ class AgencyResources extends Component
 
     public function editResource($id)
     {
-        $resource = Resource::findOrFail($id);
-        
-        if ($resource->agency_id !== Auth::user()->agency_id) {
-            abort(403);
-        }
+        $agency = Auth::user()->agency;
+        if (!$agency) abort(403);
+
+        $resource = $agency->resources()->find($id);
+        if (!$resource) abort(404);
 
         $this->resourceId = $resource->id;
         $this->type = $resource->type;
@@ -75,22 +75,23 @@ class AgencyResources extends Component
         if (!$agency) return;
 
         if ($this->editMode) {
-            $resource = Resource::findOrFail($this->resourceId);
-            if ($resource->agency_id === $agency->id) {
-                $resource->update([
-                    'type'     => $this->type,
-                    'name'     => $this->name,
-                    'quantity' => $this->quantity,
-                    'status'   => $this->status,
-                ]);
+            $resource = $agency->resources()->find($this->resourceId);
+            if ($resource) {
+                $resource->type     = $this->type;
+                $resource->name     = $this->name;
+                $resource->quantity = (int) $this->quantity;
+                $resource->status   = $this->status;
+                $resource->save();
+                $agency->save();
             }
         } else {
             $agency->resources()->create([
                 'type'     => $this->type,
                 'name'     => $this->name,
-                'quantity' => $this->quantity,
+                'quantity' => (int) $this->quantity,
                 'status'   => $this->status,
             ]);
+            $agency->save();
         }
 
         $this->resetForm();
@@ -110,11 +111,13 @@ class AgencyResources extends Component
 
     public function deleteResource($id)
     {
-        $resource = Resource::findOrFail($id);
         $agency   = Auth::user()->agency;
+        if (!$agency) return;
 
-        if ($resource->agency_id === $agency->id) {
+        $resource = $agency->resources()->find($id);
+        if ($resource) {
             $resource->delete();
+            $agency->save();
             $this->loadResources(); // reload first
 
             broadcast(new ResourceStatusChanged(

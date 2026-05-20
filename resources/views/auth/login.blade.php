@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>RescueNet - Coordinate. Respond. Save Lives.</title>
+    <title>RescueCore - Coordinate. Respond. Save Lives.</title>
     <!-- Fonts -->
     <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=DM+Sans:wght@400;500;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <!-- Scripts -->
@@ -38,7 +38,7 @@
             
             <div class="relative z-10 my-auto space-y-8">
                 <div>
-                    <h1 class="text-5xl md:text-6xl font-bold font-display tracking-wider text-white">RESCUENET</h1>
+                    <h1 class="text-5xl md:text-6xl font-bold font-display tracking-wider text-white">RESCUECORE</h1>
                     <p class="text-[#DDE3EA]/80 text-lg md:text-xl font-medium tracking-wide mt-2">Coordinate. Respond. Save Lives.</p>
                 </div>
                 
@@ -76,7 +76,7 @@
             </div>
 
             <div class="text-xs text-[#DDE3EA]/40 mt-auto pt-8 border-t border-white/5">
-                © {{ date('Y') }} RescueNet platform. All rights reserved.
+                © {{ date('Y') }} RescueCore platform. All rights reserved.
             </div>
         </div>
 

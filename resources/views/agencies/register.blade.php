@@ -68,8 +68,8 @@
                             <option value="fire">Fire Department</option>
                             <option value="police">Police Department</option>
                             <option value="medical">Medical / EMS</option>
-                            <option value="ngo">NGO / Relief Organization</option>
-                            <option value="other">Other</option>
+                            <option value="rescue">Search & Rescue</option>
+                            <option value="civil_defense">Civil Defense</option>
                         </select>
                         <x-input-error :messages="$errors->get('agency_type')" class="mt-2" />
                     </div>

@@ -9,15 +9,46 @@ use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use MongoDB\Laravel\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
-use Spatie\Permission\Traits\HasRoles;
 use MongoDB\Laravel\Relations\BelongsTo;
 
-#[Fillable(['name', 'email', 'password', 'agency_id', 'phone'])]
+#[Fillable(['name', 'email', 'password', 'agency_id', 'phone', 'roles'])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
-    use HasFactory, Notifiable, HasRoles;
+    use HasFactory, Notifiable;
+
+
+    /**
+     * Check if user has a role.
+     */
+    public function hasRole($role): bool
+    {
+        $roles = $this->roles ?? [];
+        if (is_array($role)) {
+            foreach ($role as $r) {
+                if (in_array($r, $roles)) {
+                    return true;
+                }
+            }
+            return false;
+        }
+        return in_array($role, $roles);
+    }
+
+    /**
+     * Assign a role to the user.
+     */
+    public function assignRole(string $role)
+    {
+        $roles = $this->roles ?? [];
+        if (!in_array($role, $roles)) {
+            $roles[] = $role;
+            $this->roles = $roles;
+            $this->save();
+        }
+        return $this;
+    }
 
     /**
      * Get the attributes that should be cast.
@@ -29,6 +60,7 @@ class User extends Authenticatable
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'roles' => 'array',
         ];
     }
 

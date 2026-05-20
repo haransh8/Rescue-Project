@@ -38,11 +38,6 @@ class AuthenticatedSessionController extends Controller
             return redirect()->intended(route('dashboard'));
         }
 
-
-        if ($user->hasRole('viewer')) {
-            return redirect()->intended(route('alerts.index'));
-        }
-
         return redirect()->intended(route('dashboard', absolute: false));
     }
 

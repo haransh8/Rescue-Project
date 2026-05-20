@@ -41,8 +41,7 @@ class MapController extends Controller
 
         // ── 2. DB fallback for approved agencies with a stored location ─────
         //     (covers anyone not yet seen in Redis, e.g. server restarted)
-        $dbAgencies = Agency::with(['resources'])
-            ->where('status', 'approved')
+        $dbAgencies = Agency::where('status', 'approved')
             ->whereNotNull('lat')
             ->whereNotNull('lng')
             ->get();

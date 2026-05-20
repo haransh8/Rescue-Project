@@ -3,10 +3,10 @@
     x-data="{
         init() {
             if (typeof window.Echo === 'undefined') return;
-            const agencyId = '{{ Auth::user()->agency_id }}';
-            if (!agencyId) return;
+            const channelName = '{{ Auth::user()->hasRole('super_admin') ? 'agency.admin.chat' : (Auth::user()->agency_id ? 'agency.' . Auth::user()->agency_id . '.chat' : '') }}';
+            if (!channelName) return;
 
-            window.Echo.private(`agency.${agencyId}.chat`)
+            window.Echo.private(channelName)
                 .listen('NewMessageReceived', (e) => {
                     $wire.refreshOnIncoming(e.senderAgencyId);
                 });
@@ -72,18 +72,29 @@
     {{-- Main Chat Area --}}
     <div class="flex-1 flex flex-col min-w-0 bg-slate-50">
         @if($activeConversationAgencyId)
-            @php $partner = App\Models\Agency::find($activeConversationAgencyId); @endphp
+            @php 
+                if ($activeConversationAgencyId === 'admin') {
+                    $partnerName = 'HQ / System Admin';
+                    $partnerInit = 'HQ';
+                    $partnerType = 'System Command';
+                } else {
+                    $partner = App\Models\Agency::find($activeConversationAgencyId);
+                    $partnerName = $partner?->name ?? 'Unknown Sector';
+                    $partnerInit = strtoupper(substr($partnerName, 0, 2));
+                    $partnerType = $partner?->type ?? 'Agency';
+                }
+            @endphp
 
             {{-- Thread Header --}}
             <div class="px-8 py-5 border-b border-slate-200 bg-white flex items-center justify-between">
                 <div class="flex items-center gap-4">
                     <div class="h-10 w-10 rounded-xl bg-red-50 border border-red-200 flex items-center justify-center text-red-600 font-black text-sm">
-                        {{ strtoupper(substr($partner?->name ?? '?', 0, 2)) }}
+                        {{ $partnerInit }}
                     </div>
                     <div>
-                        <p class="font-black text-slate-800 text-base leading-tight tracking-tight">{{ $partner?->name ?? 'Unknown Sector' }}</p>
+                        <p class="font-black text-slate-800 text-base leading-tight tracking-tight">{{ $partnerName }}</p>
                         <div class="flex items-center gap-2 mt-1">
-                            <span class="text-[9px] font-black uppercase text-slate-500 tracking-widest">{{ $partner?->type }}</span>
+                            <span class="text-[9px] font-black uppercase text-slate-500 tracking-widest">{{ $partnerType }}</span>
                             <span class="w-1 h-1 rounded-full bg-slate-300"></span>
                             <span class="text-[9px] font-black uppercase text-green-600 tracking-widest flex items-center gap-1">
                                 <span class="w-1 h-1 rounded-full bg-green-500 animate-pulse"></span>
@@ -140,40 +151,33 @@
             </div>
 
             {{-- Input Bar --}}
-            @if(Auth::user()->hasRole('super_admin'))
-                <div class="px-8 py-6 bg-slate-55 border-t border-slate-200 text-center flex items-center justify-center gap-2">
-                    <span class="w-2 h-2 rounded-full bg-indigo-600 animate-pulse"></span>
-                    <p class="text-[10px] font-black uppercase text-indigo-700 tracking-widest">👁️ Command Center Audit Mode — Read-Only Access</p>
-                </div>
-            @else
-                <div class="px-8 py-6 bg-white border-t border-slate-200">
-                    <form wire:submit.prevent="send" class="flex gap-4 items-end">
-                        <div class="flex-1 relative">
-                            <textarea
-                                wire:model.live.debounce.300ms="newMessage"
-                                placeholder="Type tactical message…"
-                                rows="1"
-                                class="w-full bg-white border border-slate-200 rounded-2xl px-6 py-4 text-sm text-slate-800 resize-none focus:ring-2 focus:ring-red-600 focus:border-red-600 outline-none max-h-32 shadow-sm"
-                                style="field-sizing: content"
-                                onkeydown="if(event.key==='Enter' && !event.shiftKey){ event.preventDefault(); this.closest('form').dispatchEvent(new Event('submit', {bubbles:true})); }"
-                            ></textarea>
-                        </div>
-                        <button
-                            type="submit"
-                            class="shrink-0 h-14 w-14 rounded-2xl bg-red-600 hover:bg-red-700 text-white flex items-center justify-center transition-all shadow-xl shadow-red-600/20 disabled:opacity-50 group"
-                            {{ $newMessage === '' ? 'disabled' : '' }}
-                        >
-                            <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 transform group-hover:translate-x-1 group-hover:-translate-y-1 transition-transform" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" />
-                            </svg>
-                        </button>
-                    </form>
-                    <div class="flex justify-between items-center mt-3 px-1">
-                        <p class="text-[9px] font-black uppercase text-slate-400 tracking-widest">🔒 End-to-End Encryption Armed</p>
-                        <p class="text-[9px] font-black uppercase text-slate-400 tracking-widest">{{ mb_strlen($newMessage) }} / 2000 chars</p>
+            <div class="px-8 py-6 bg-white border-t border-slate-200">
+                <form wire:submit.prevent="send" class="flex gap-4 items-end">
+                    <div class="flex-1 relative">
+                        <textarea
+                            wire:model.live.debounce.300ms="newMessage"
+                            placeholder="Type tactical message…"
+                            rows="1"
+                            class="w-full bg-white border border-slate-200 rounded-2xl px-6 py-4 text-sm text-slate-800 resize-none focus:ring-2 focus:ring-red-600 focus:border-red-600 outline-none max-h-32 shadow-sm"
+                            style="field-sizing: content"
+                            onkeydown="if(event.key==='Enter' && !event.shiftKey){ event.preventDefault(); this.closest('form').dispatchEvent(new Event('submit', {bubbles:true})); }"
+                        ></textarea>
                     </div>
+                    <button
+                        type="submit"
+                        class="shrink-0 h-14 w-14 rounded-2xl bg-red-600 hover:bg-red-700 text-white flex items-center justify-center transition-all shadow-xl shadow-red-600/20 disabled:opacity-50 group"
+                        {{ $newMessage === '' ? 'disabled' : '' }}
+                    >
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 transform group-hover:translate-x-1 group-hover:-translate-y-1 transition-transform" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" />
+                        </svg>
+                    </button>
+                </form>
+                <div class="flex justify-between items-center mt-3 px-1">
+                    <p class="text-[9px] font-black uppercase text-slate-400 tracking-widest">🔒 End-to-End Encryption Armed</p>
+                    <p class="text-[9px] font-black uppercase text-slate-400 tracking-widest">{{ mb_strlen($newMessage) }} / 2000 chars</p>
                 </div>
-            @endif
+            </div>
 
         @else
             {{-- Empty State --}}

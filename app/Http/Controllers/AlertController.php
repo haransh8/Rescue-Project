@@ -19,7 +19,7 @@ class AlertController extends Controller
         if ($user && $user->hasRole('super_admin')) {
             // Admins see all active alerts
             $alerts = Alert::where('is_active', true)
-                ->with('issuer', 'agencies')
+                ->with('issuer')
                 ->orderBy('created_at', 'desc')
                 ->paginate(20);
         } elseif ($user && $user->hasRole('agency_admin')) {
@@ -72,8 +72,21 @@ class AlertController extends Controller
             'issued_by'   => auth()->id(),
         ]);
 
-        // Attach selected agencies to the pivot table
-        $alert->agencies()->attach($validated['agency_ids']);
+        // Store initial assignments on the alert itself
+        $assignments = [];
+        foreach ($validated['agency_ids'] as $agencyId) {
+            $assignments[] = [
+                'agency_id'          => $agencyId,
+                'is_acknowledged'    => false,
+                'acknowledged_at'    => null,
+                'step'               => 1,
+                'assigned_resources' => [],
+                'created_at'         => now()->toDateTimeString(),
+                'updated_at'         => now()->toDateTimeString(),
+            ];
+        }
+        $alert->agency_assignments = $assignments;
+        $alert->save();
 
         // Load the full agency models for the job
         $agencies = Agency::whereIn('id', $validated['agency_ids'])->get();
@@ -87,9 +100,9 @@ class AlertController extends Controller
 
     public function deactivate(Alert $alert)
     {
-        $alert->delete();
+        $alert->update(['is_active' => false]);
 
-        return back()->with('success', 'Alert deactivated and removed.');
+        return back()->with('success', 'Alert deactivated successfully.');
     }
 
     public function acknowledge(string $alert)
@@ -98,9 +111,17 @@ class AlertController extends Controller
         $alertModel = Alert::find($alert);
 
         if ($agency && $alertModel) {
-            $acknowledgements = $alertModel->acknowledgements ?? [];
-            $acknowledgements[$agency->id] = now()->toISOString();
-            $alertModel->acknowledgements = $acknowledgements;
+            $assignments = $alertModel->agency_assignments ?? [];
+            foreach ($assignments as &$assignment) {
+                $assignment = (array)$assignment;
+                if ($assignment['agency_id'] === $agency->id) {
+                    $assignment['is_acknowledged'] = true;
+                    $assignment['acknowledged_at'] = now()->toDateTimeString();
+                    $assignment['updated_at']      = now()->toDateTimeString();
+                    break;
+                }
+            }
+            $alertModel->agency_assignments = $assignments;
             $alertModel->save();
 
             try {

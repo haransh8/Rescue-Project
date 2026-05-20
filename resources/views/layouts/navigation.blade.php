@@ -12,7 +12,7 @@
                         }
                     @endphp
                     <a href="{{ $logoRoute }}" class="flex items-center gap-2 group">
-                        <span class="text-2xl font-bold font-display uppercase tracking-wider text-white">RescueNet</span>
+                        <span class="text-2xl font-bold font-display uppercase tracking-wider text-white">RescueCore</span>
                         <span class="flex h-2 w-2 relative ml-1">
                             <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#C0392B] opacity-75"></span>
                             <span class="relative inline-flex rounded-full h-2 w-2 bg-[#C0392B]"></span>

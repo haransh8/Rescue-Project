@@ -13,8 +13,8 @@ class NewMessageReceived implements ShouldBroadcast
 {
     use Dispatchable, InteractsWithSockets, SerializesModels;
 
-    public string $senderAgencyId;
-    public string $receiverAgencyId;
+    public ?string $senderAgencyId;
+    public ?string $receiverAgencyId;
     public string $messageId;
     public string $senderName;
     public string $senderAgencyName;
@@ -27,7 +27,7 @@ class NewMessageReceived implements ShouldBroadcast
         $this->senderAgencyId   = $message->sender->agency_id;
         $this->receiverAgencyId = $message->receiver_agency_id;
         $this->senderName       = $message->sender->name;
-        $this->senderAgencyName = $message->sender->agency->name ?? 'Unknown';
+        $this->senderAgencyName = $message->sender->agency->name ?? 'System Command';
         $this->preview          = mb_substr($message->body, 0, 60); // body already decrypted by accessor
         $this->sentAt           = $message->created_at->toISOString();
     }
@@ -37,8 +37,9 @@ class NewMessageReceived implements ShouldBroadcast
      */
     public function broadcastOn(): array
     {
+        $receiver = $this->receiverAgencyId ?: 'admin';
         return [
-            new \Illuminate\Broadcasting\PrivateChannel("agency.{$this->receiverAgencyId}.chat"),
+            new \Illuminate\Broadcasting\PrivateChannel("agency.{$receiver}.chat"),
         ];
     }
 

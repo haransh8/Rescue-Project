@@ -16,7 +16,6 @@ class RoleSeeder extends Seeder
         $roles = [
             'super_admin',
             'agency_admin',
-            'viewer'
         ];
 
         foreach ($roles as $role) {

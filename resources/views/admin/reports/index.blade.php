@@ -143,8 +143,8 @@
                                         $statusLabel = 'Deployed';
                                         $badgeClass = 'bg-[#FFF3E0] text-[#E65100] border-[#FFCC80]';
                                     } elseif ($a['utilization'] < 20) {
-                                        $statusLabel = 'Pending';
-                                        $badgeClass = 'bg-[#FFF8E1] text-[#F57F17] border-[#FFE082]';
+                                        $statusLabel = 'Ready';
+                                        $badgeClass = 'bg-[#E8F5E9] text-[#2E7D32] border-[#A5D6A7]';
                                     }
                                 @endphp
                                 <span class="px-2 py-0.5 rounded-[4px] text-[8px] font-bold uppercase tracking-wider border {{ $badgeClass }}">

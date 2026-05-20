@@ -62,33 +62,24 @@ class PublicEmergencyController extends Controller
             'source'      => 'public',
         ]);
 
-        // 4. Automatically find relevant response agencies
-        $emergencyType = strtolower($validated['type']);
-        $agencyTypeMap = [
-            'fire'     => ['fire', 'fire brigade'],
-            'medical'  => ['medical', 'ambulance', 'hospital'],
-            'accident' => ['police', 'medical', 'road accident', 'ambulance'],
-            'police'   => ['police'],
-            'flood'    => ['flood', 'ngo', 'search rescue', 'food supply'],
-            'other'    => ['ngo', 'police'],
-        ];
+        // 4. Send the alert to all approved response agencies
+        $agencies = Agency::where('status', 'approved')->get();
 
-        $targetTypes = $agencyTypeMap[$emergencyType] ?? [$emergencyType, 'ngo'];
-
-        $agencies = Agency::where('status', 'approved')
-            ->where(function($query) use ($targetTypes) {
-                foreach ($targetTypes as $type) {
-                    $query->orWhere('type', 'like', "%{$type}%");
-                }
-            })
-            ->get();
-
-        if ($agencies->isEmpty()) {
-            $agencies = Agency::where('status', 'approved')->limit(5)->get();
+        // Store assignments directly on the alert itself
+        $assignments = [];
+        foreach ($agencies as $agency) {
+            $assignments[] = [
+                'agency_id'          => $agency->id,
+                'is_acknowledged'    => false,
+                'acknowledged_at'    => null,
+                'step'               => 1,
+                'assigned_resources' => [],
+                'created_at'         => now()->toDateTimeString(),
+                'updated_at'         => now()->toDateTimeString(),
+            ];
         }
-
-        // Attach agencies and dispatch standard job
-        $alert->agencies()->attach($agencies->pluck('id')->all());
+        $alert->agency_assignments = $assignments;
+        $alert->save();
         SendEmergencyAlert::dispatch($alert, $agencies);
 
         // 5. Notify Super Admin Immediately via raw SMTP email
@@ -105,7 +96,7 @@ class PublicEmergencyController extends Controller
                 "Description Details:\n{$validated['description']}\n\n" .
                 "Please log in to the Command Center to assign or monitor response agencies.",
                 function ($message) use ($alert) {
-                    $message->to('mohitparmar22584@gmail.com')
+                    $message->to(env('ADMIN_EMAIL'))
                             ->subject("🚨 [PUBLIC SOS] Urgent Action Required: {$alert->title}");
                 }
             );

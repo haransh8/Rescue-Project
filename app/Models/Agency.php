@@ -15,27 +15,28 @@ class Agency extends Model
         'status',
         'lat',
         'lng',
+        'phone',
         'address',
     ];
-
-    public function documents(): HasMany
-    {
-        return $this->hasMany(AgencyDocument::class);
-    }
 
     public function users(): HasMany
     {
         return $this->hasMany(User::class);
     }
 
-    public function resources(): HasMany
+    public function resources(): \MongoDB\Laravel\Relations\EmbedsMany
     {
-        return $this->hasMany(Resource::class);
+        return $this->embedsMany(Resource::class);
     }
 
-    public function alerts(): BelongsToMany
+    public function alerts()
     {
-        return $this->belongsToMany(Alert::class, 'alert_agency');
+        return Alert::where('agency_assignments.agency_id', $this->id);
+    }
+
+    public function getAlertsAttribute()
+    {
+        return $this->alerts()->get();
     }
 
     /** Messages received by this agency */

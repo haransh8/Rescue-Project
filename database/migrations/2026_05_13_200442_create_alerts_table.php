@@ -17,6 +17,7 @@ return new class extends Migration
             $table->decimal('lng', 11, 8)->nullable();
             $table->foreignId('issued_by')->nullable()->constrained('users')->nullOnDelete();
             $table->boolean('is_active')->default(true)->index();
+            $table->string('source')->default('admin'); // 'admin' or 'public'
             $table->timestamps();
         });
     }

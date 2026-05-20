@@ -71,6 +71,7 @@ Route::middleware(['auth', 'role:super_admin'])->prefix('admin')->name('admin.')
     // Management
     Route::get('/management/agencies', [AgencyManagementController::class, 'index'])->name('management.agencies');
     Route::patch('/management/agencies/{agency}', [AgencyManagementController::class, 'update'])->name('management.agencies.update');
+    Route::delete('/management/agencies/{agency}', [AgencyManagementController::class, 'destroy'])->name('management.agencies.destroy');
 });
 
 // Public Emergency Reporting

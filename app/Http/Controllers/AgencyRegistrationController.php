@@ -20,10 +20,10 @@ class AgencyRegistrationController extends Controller
     public function store(Request $request)
     {
         $request->validate([
-            'email' => ['required', 'string', 'lowercase', 'email', 'max:255', 'unique:'.User::class],
-            'password' => ['required', 'confirmed', Rules\Password::defaults()],
+            'email'       => ['required', 'string', 'lowercase', 'email', 'max:255', 'unique:'.User::class],
+            'password'    => ['required', 'confirmed', Rules\Password::defaults()],
             'agency_name' => ['required', 'string', 'max:255'],
-            'agency_type' => ['required', 'string', 'max:255'],
+            'agency_type' => ['required', 'in:fire,medical,police,rescue,civil_defense'],
         ]);
 
         $agency = Agency::create([
@@ -43,7 +43,7 @@ class AgencyRegistrationController extends Controller
         ]);
 
         // Notify Super Admin
-        $admin = User::where('email', 'mohitparmar22584@gmail.com')->first();
+        $admin = User::where('email', env('ADMIN_EMAIL'))->first();
         if ($admin) {
             \Illuminate\Support\Facades\Mail::to($admin->email)->send(new \App\Mail\NewAgencyRegistrationMail($agency, $user));
         }

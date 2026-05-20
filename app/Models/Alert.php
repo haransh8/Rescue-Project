@@ -17,6 +17,7 @@ class Alert extends Model
         'issued_by',
         'is_active',
         'source',
+        'agency_assignments',
     ];
 
     protected $casts = [
@@ -32,10 +33,14 @@ class Alert extends Model
     }
 
     /** Agencies that received this alert */
-    public function agencies(): BelongsToMany
+    public function agencies()
     {
-        return $this->belongsToMany(Agency::class, 'alert_agency')
-                    ->withPivot('acknowledged_at')
-                    ->withTimestamps();
+        $agencyIds = collect($this->agency_assignments ?? [])->pluck('agency_id')->all();
+        return Agency::whereIn('_id', $agencyIds);
+    }
+
+    public function getAgenciesAttribute()
+    {
+        return $this->agencies()->get();
     }
 }

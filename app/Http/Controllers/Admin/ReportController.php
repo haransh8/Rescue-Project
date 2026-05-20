@@ -33,15 +33,17 @@ class ReportController extends Controller
             ->toArray();
 
         // ── 3. Resource utilization per agency type ───────────────────────
-        // MongoDB doesn't support joins, so we use relationships and manual grouping
-        $resourceUtilization = Resource::with('agency')->get()
-            ->groupBy(fn($r) => $r->agency->type ?? 'unknown')
-            ->map(function ($resources) {
-                return $resources->groupBy('status')
-                    ->map(fn($group) => $group->count())
-                    ->toArray();
-            })
-            ->toArray();
+        $resourceUtilization = [];
+        foreach (Agency::get() as $agency) {
+            $type = $agency->type ?? 'unknown';
+            if (!isset($resourceUtilization[$type])) {
+                $resourceUtilization[$type] = [];
+            }
+            foreach ($agency->resources as $r) {
+                $status = $r->status ?? 'unknown';
+                $resourceUtilization[$type][$status] = ($resourceUtilization[$type][$status] ?? 0) + 1;
+            }
+        }
 
         // ── 4. Alert history + severity breakdown ─────────────────────────
         $alertsBySeverity = Alert::get()
@@ -69,7 +71,7 @@ class ReportController extends Controller
             ->toArray();
 
         // ── 6. All approved agencies for table ────────────────────────────
-        $agencies = Agency::with(['resources', 'receivedMessages'])
+        $agencies = Agency::with(['receivedMessages'])
             ->where('status', 'approved')
             ->orderBy('name')
             ->get()

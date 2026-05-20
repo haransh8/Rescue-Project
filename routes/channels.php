@@ -7,6 +7,10 @@ Broadcast::channel('App.Models.User.{id}', function ($user, $id) {
 });
 
 Broadcast::channel('agency.{agencyId}.chat', function ($user, $agencyId) {
-    return (int) $user->agency_id === (int) $agencyId
+    if ($agencyId === 'admin') {
+        return $user->hasRole('super_admin');
+    }
+    return (string) $user->agency_id === (string) $agencyId
         && $user->agency?->status === 'approved';
 });
+

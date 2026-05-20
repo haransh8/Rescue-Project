@@ -37,6 +37,10 @@ class CheckAgencyStatus
 
                 return redirect()->route('login')->with('status', $message);
             }
+        } elseif (!$user->hasRole('super_admin') && !$user->hasRole('agency_admin')) {
+            // User has no agency and no recognized role — block access
+            auth()->logout();
+            return redirect()->route('login')->with('status', 'Your account is not authorized.');
         }
 
         return $next($request);

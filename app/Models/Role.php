@@ -2,65 +2,25 @@
 
 namespace App\Models;
 
-use MongoDB\Laravel\Eloquent\Model;
-use Spatie\Permission\Contracts\Role as RoleContract;
-use Spatie\Permission\Traits\HasPermissions;
-use Spatie\Permission\Traits\RefreshesPermissionCache;
-
-class Role extends Model implements RoleContract
+class Role
 {
-    use HasPermissions;
-    use RefreshesPermissionCache;
-
-    protected $guarded = [];
-
-    protected $connection = 'mongodb';
-
-    public function __construct(array $attributes = [])
+    public static function where($key, $val = null)
     {
-        $attributes['guard_name'] = $attributes['guard_name'] ?? config('auth.defaults.guard');
-
-        parent::__construct($attributes);
-
-        $this->setTable(config('permission.table_names.roles'));
+        return new static;
     }
 
-    public static function findByName(string $name, $guardName = null): RoleContract
+    public function exists()
     {
-        $guardName = $guardName ?? config('auth.defaults.guard');
-
-        $role = static::where('name', $name)->where('guard_name', $guardName)->first();
-
-        if (! $role) {
-            throw new \Spatie\Permission\Exceptions\RoleDoesNotExist();
-        }
-
-        return $role;
+        return true;
     }
 
-    public static function findById($id, $guardName = null): RoleContract
+    public static function create(array $attributes = [])
     {
-        $guardName = $guardName ?? config('auth.defaults.guard');
-
-        $role = static::where('_id', $id)->where('guard_name', $guardName)->first();
-
-        if (! $role) {
-            throw new \Spatie\Permission\Exceptions\RoleDoesNotExist();
-        }
-
-        return $role;
+        return new static;
     }
 
-    public static function findOrCreate(string $name, $guardName = null): RoleContract
+    public static function firstOrCreate(array $attributes = [], array $values = [])
     {
-        $guardName = $guardName ?? config('auth.defaults.guard');
-
-        $role = static::where('name', $name)->where('guard_name', $guardName)->first();
-
-        if (! $role) {
-            return static::query()->create(['name' => $name, 'guard_name' => $guardName]);
-        }
-
-        return $role;
+        return new static;
     }
 }
