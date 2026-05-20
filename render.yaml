@@ -1,19 +1,9 @@
 services:
+  # Unified Web Application (Web + Worker + Reverb)
   - type: web
     name: rescue-platform
-    env: php
+    runtime: docker
     plan: free
-    
-    buildCommand: |
-      composer install --no-dev --optimize-autoloader && \
-      npm ci && \
-      npm run build && \
-      php artisan config:cache && \
-      php artisan route:cache && \
-      php artisan view:cache
-    
-    startCommand: sh -c 'php artisan migrate --force && php artisan serve --host 0.0.0.0 --port $PORT'
-    
     envVars:
       - key: APP_ENV
         value: production
@@ -21,11 +11,37 @@ services:
         value: "false"
       - key: LOG_CHANNEL
         value: stderr
-      - key: SESSION_DRIVER
-        value: file
-      - key: CACHE_STORE
-        value: file
       - key: DB_CONNECTION
-        value: sqlite
+        value: mongodb
+      - key: DB_DATABASE
+        value: rescue_platform
+      - key: MONGODB_URI
+        sync: false
+        description: "Your external MongoDB connection string (e.g. MongoDB Atlas URI)"
+      - key: SESSION_DRIVER
+        value: redis
+      - key: CACHE_STORE
+        value: redis
       - key: QUEUE_CONNECTION
-        value: sync
+        value: redis
+      - key: REDIS_URL
+        fromService:
+          type: redis
+          name: rescue-redis
+          property: connectionString
+      - key: REDIS_CLIENT
+        value: predis
+      - key: APP_KEY
+        sync: false
+        description: "Run 'php artisan key:generate' locally and paste the base64 key here"
+      # Reverb Config (Internal)
+      - key: REVERB_SERVER_PORT
+        value: "8080"
+      - key: REVERB_HOST
+        value: "0.0.0.0"
+
+  # Redis
+  - type: redis
+    name: rescue-redis
+    plan: free
+    ipAllowList: []
