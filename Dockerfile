@@ -16,6 +16,9 @@ RUN apt-get update && apt-get install -y \
 # Install PHP extensions
 RUN docker-php-ext-install pdo pdo_sqlite pdo_mysql mbstring exif pcntl bcmath gd
 
+# Install PECL extensions (MongoDB)
+RUN pecl install mongodb && docker-php-ext-enable mongodb
+
 # Enable Apache mod_rewrite for Laravel routing
 RUN a2enmod rewrite
 
