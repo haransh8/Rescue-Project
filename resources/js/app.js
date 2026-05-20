@@ -5,4 +5,6 @@ import '../images/hero.png';
 // Livewire v4 bundles and manages Alpine.js internally.
 // Importing it twice breaks all wire:click and Alpine directives.
 
-import './echo';
+if (import.meta.env.VITE_REVERB_APP_KEY) {
+    import('./echo');
+}
