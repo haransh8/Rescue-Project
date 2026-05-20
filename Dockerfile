@@ -1,37 +1,36 @@
 # Stage 1: Build assets
-FROM node:20-alpine as assets-builder
+FROM node:20 as assets-builder
 WORKDIR /app
 COPY package*.json ./
 RUN npm install
 COPY . .
 RUN npm run build
 
-# Stage 2: Main Application
-FROM php:8.4-fpm-alpine
+# Stage 2: Main Application (Debian-based)
+FROM php:8.4-fpm
 
 # Install system dependencies
-RUN apk add --no-cache \
+RUN apt-get update && apt-get install -y \
     nginx \
     supervisor \
     libpng-dev \
-    libjpeg-turbo-dev \
-    freetype-dev \
+    libjpeg-dev \
+    libfreetype6-dev \
     libzip-dev \
+    libonig-dev \
+    libssl-dev \
     zip \
     unzip \
     git \
-    oniguruma-dev \
-    linux-headers \
+    pkg-config \
     dos2unix \
-    openssl-dev
+    && rm -rf /var/lib/apt/lists/*
 
-# Install PHP extensions and PECL extensions (mongodb, redis)
+# Install PHP extensions
 RUN docker-php-ext-configure gd --with-freetype --with-jpeg \
     && docker-php-ext-install mbstring gd zip bcmath pcntl posix \
-    && apk add --no-cache $PHPIZE_DEPS \
     && pecl install mongodb redis \
-    && docker-php-ext-enable mongodb redis \
-    && apk del --no-cache $PHPIZE_DEPS
+    && docker-php-ext-enable mongodb redis
 
 # Install Composer
 COPY --from=composer:latest /usr/bin/composer /usr/bin/composer
@@ -50,7 +49,7 @@ COPY docker/nginx.conf /etc/nginx/nginx.conf
 COPY docker/supervisord.conf /etc/supervisord.conf
 
 # Set permissions
-RUN addgroup nginx www-data || true
+RUN usermod -aG www-data nginx || true
 RUN chown -R www-data:www-data storage bootstrap/cache
 RUN chmod -R 775 storage bootstrap/cache
 RUN dos2unix docker/entrypoint.sh
