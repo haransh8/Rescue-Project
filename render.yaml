@@ -9,6 +9,10 @@ services:
         value: production
       - key: APP_DEBUG
         value: "false"
+      - key: APP_NAME
+        value: RescueCore
+      - key: APP_URL
+        value: https://rescue-platform-52ly.onrender.com
       - key: LOG_CHANNEL
         value: stderr
       - key: DB_CONNECTION
